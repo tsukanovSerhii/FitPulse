@@ -76,8 +76,8 @@ export async function askCoach({ createMessage, model, data, turns, today }: Ask
       messages,
     })
 
-    if (response.stop_reason === 'refusal') return { answer: REFUSED, steps: step, toolCalls }
-    if (response.stop_reason !== 'tool_use' || last) return { answer: textOf(response) || NO_ANSWER, steps: step, toolCalls }
+    if (response.stop_reason === 'refusal') return { answer: REFUSED, steps: step, toolCalls, source: 'ai' }
+    if (response.stop_reason !== 'tool_use' || last) return { answer: textOf(response) || NO_ANSWER, steps: step, toolCalls, source: 'ai' }
 
     // Keep the whole assistant turn, thinking blocks included, as the API expects it back
     messages.push({ role: 'assistant', content: response.content })
@@ -96,5 +96,5 @@ export async function askCoach({ createMessage, model, data, turns, today }: Ask
     })
   }
   // Unreachable: the last step always returns
-  return { answer: NO_ANSWER, steps: COACH_MAX_STEPS, toolCalls }
+  return { answer: NO_ANSWER, steps: COACH_MAX_STEPS, toolCalls, source: 'ai' }
 }

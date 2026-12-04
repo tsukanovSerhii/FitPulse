@@ -14,6 +14,8 @@ interface Turn {
   role: 'user' | 'assistant'
   content: string
   toolCalls?: CoachToolCall[]
+  /** quick: a ready answer built from the log without the model */
+  source?: 'quick' | 'ai'
   /** An error shown in the conversation; never sent back to the server */
   failed?: boolean
 }
@@ -83,7 +85,7 @@ export function CoachChat() {
       // The server wants the conversation to start with the user
       while (messages[0]?.role === 'assistant') messages.shift()
       const res = await coachApi.ask({ messages, today: localDate() })
-      setTurns((prev) => [...prev, { role: 'assistant', content: res.answer, toolCalls: res.toolCalls }])
+      setTurns((prev) => [...prev, { role: 'assistant', content: res.answer, toolCalls: res.toolCalls, source: res.source }])
     } catch (error) {
       setTurns((prev) => [...prev, { role: 'assistant', content: errorText(error), failed: true }])
     } finally {
@@ -135,7 +137,7 @@ export function CoachChat() {
             <div key={i} className={cn('flex', turn.role === 'user' ? 'justify-end' : 'justify-start')}>
               <div
                 className={cn(
-                  'max-w-[85%] rounded-lg px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words',
+                  'max-w-[85%] rounded-lg px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap wrap-break-word',
                   turn.role === 'user' && 'bg-accent text-on-accent',
                   turn.role === 'assistant' && !turn.failed && 'bg-surface-2 text-fg',
                   turn.failed && 'border border-danger/40 bg-danger/10 text-fg',
@@ -145,6 +147,7 @@ export function CoachChat() {
                 {turn.toolCalls && usedTools(turn.toolCalls).length > 0 && (
                   <p className="mt-2 flex items-center gap-1.5 text-xs text-fg-subtle">
                     <Database className="size-3.5 shrink-0" aria-hidden="true" />
+                    {turn.source === 'quick' ? 'Готова відповідь · без AI · ' : ''}
                     Дані: {usedTools(turn.toolCalls).map((name) => TOOL_LABELS[name] ?? name).join(', ')}
                   </p>
                 )}

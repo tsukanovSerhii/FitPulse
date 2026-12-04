@@ -35,6 +35,8 @@ export const coachResponseSchema = z.object({
   steps: z.number().int(),
   /** Tools it ran, in order: shows which data the answer rests on */
   toolCalls: z.array(coachToolCallSchema),
+  /** quick: a ready answer to a common question, built from the log without the model */
+  source: z.enum(['quick', 'ai']),
 })
 
 export type CoachTurn = z.infer<typeof coachTurnSchema>

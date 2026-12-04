@@ -6,6 +6,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { requireActiveUser } from '../auth/active-user.js'
 import type { AccessTokens, ApiConfig, PrismaClient, Redis } from '../deps.js'
 import { askCoach, type CreateMessage } from './agent.js'
+import { quickAnswer } from './quick.js'
 import { coachData } from './tools.js'
 
 /** The error handler answers 503 with this message. */
@@ -39,15 +40,20 @@ export async function coachRoutes(
       const userId = request.auth!.accountId
       // Each question costs up to five model calls
       await rateLimit(redis, { key: `coach:${userId}`, limit: 10, windowSeconds: 60, enabled: config.RATE_LIMIT_ENABLED, log: app.log })
+      const data = coachData(prisma, userId)
+      const today = request.body.today ?? new Date().toISOString().slice(0, 10)
+      // Common questions get a ready answer from the log: no model call, and no key needed
+      const quick = await quickAnswer(request.body.messages.at(-1)!.content, data, today)
+      if (quick) return quick
       if (!createMessage) throw new CoachUnavailableError('AI-тренер не налаштований: на сервері немає ANTHROPIC_API_KEY')
 
       try {
         const answer = await askCoach({
           createMessage,
           model: config.COACH_MODEL,
-          data: coachData(prisma, userId),
+          data,
           turns: request.body.messages,
-          today: request.body.today ?? new Date().toISOString().slice(0, 10),
+          today,
         })
         request.log.info({ steps: answer.steps, tools: answer.toolCalls.map((c) => c.name) }, 'coach answered')
         return answer

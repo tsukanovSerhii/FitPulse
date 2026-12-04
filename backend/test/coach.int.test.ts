@@ -27,8 +27,8 @@ const echoModel: CreateMessage = async (params) => {
   return { stop_reason: 'end_turn', content: [{ type: 'text', text: String((result as { content: unknown }).content) }] } as never
 }
 
-const ask = (token: string) =>
-  t.app.inject({ method: 'POST', url: '/api/coach', headers: bearer(token), payload: { messages: [{ role: 'user', content: 'Що я тренував цього тижня?' }], today: '2026-12-04' } })
+const ask = (token: string, question = 'Розкажи, як пройшли мої тренування') =>
+  t.app.inject({ method: 'POST', url: '/api/coach', headers: bearer(token), payload: { messages: [{ role: 'user', content: question }], today: '2026-12-04' } })
 
 describe('POST /api/coach', () => {
   it("answers from the user's own synced workouts, never another account's", async () => {
@@ -45,6 +45,16 @@ describe('POST /api/coach', () => {
     expect(body).toMatchObject({ steps: 2, toolCalls: [{ name: 'getWorkouts', ok: true }] })
     expect(JSON.parse(body.answer)).toMatchObject({ count: 1, workouts: [{ exercises: [{ name: 'Присідання' }] }] })
     expect(body.answer).not.toContain('Станова')
+  })
+
+  it('answers a common question from the log without the model, even with no key', async () => {
+    t = await buildTestApp({ ANTHROPIC_API_KEY: '' })
+    const token = (await register(t)).json().accessToken
+    await t.app.inject({ method: 'POST', url: '/api/sync', headers: bearer(token), payload: { cursor: '0', changes: [{ kind: 'workout', id: 'w1', data: workout('w1', '2026-12-02T10:00:00.000Z', 'Присідання'), updatedAt: '2026-12-02T11:00:00.000Z' }] } })
+    const res = await ask(token, 'Що я тренував цього тижня?')
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ source: 'quick', steps: 0, toolCalls: [{ name: 'getWorkouts', input: { from: '2026-11-30', to: '2026-12-04' } }] })
+    expect(res.json().answer).toContain('Присідання')
   })
 
   it('answers 503 when no model is configured', async () => {

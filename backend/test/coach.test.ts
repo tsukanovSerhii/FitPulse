@@ -123,7 +123,7 @@ describe('coach agent loop', () => {
     )
     const res = await ask(createMessage, d)
 
-    expect(res).toEqual({ answer: 'У середу ви робили присідання 90 кг.', steps: 2, toolCalls: [{ name: 'getWorkouts', input: { from: '2026-11-30', to: '2026-12-04' }, ok: true }] })
+    expect(res).toEqual({ answer: 'У середу ви робили присідання 90 кг.', steps: 2, toolCalls: [{ name: 'getWorkouts', input: { from: '2026-11-30', to: '2026-12-04' }, ok: true }], source: 'ai' })
     // The date goes with the question
     expect(JSON.stringify(calls[0]!.messages[0])).toContain('Сьогодні 2026-12-04, п\'ятниця.')
     // The tool result goes back to the model as a tool_result for that call
