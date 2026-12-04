@@ -21,6 +21,7 @@ import {
   ProgressPage,
   JournalPage,
   BodyPage,
+  CoachPage,
   ExerciseHistoryPage,
   OnboardingPage,
   ProfilePage,
@@ -91,6 +92,7 @@ export function AppRoutes() {
           <Route path="progress/journal" element={<JournalPage />} />
           <Route path="progress/exercise/:exerciseId" element={<ExerciseHistoryPage />} />
           <Route path="progress/body" element={<BodyPage />} />
+          <Route path="coach" element={<CoachPage />} />
           <Route path="profile" element={<ProfilePage />} />
           {import.meta.env.DEV && <Route path="dev/ui" element={<UiPreviewPage />} />}
           <Route path="404" element={<NotFoundPage />} />

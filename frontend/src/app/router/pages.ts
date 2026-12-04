@@ -46,6 +46,7 @@ export const ProgressPage = page(() => import('@/pages/progress/ProgressPage'), 
 export const JournalPage = page(() => import('@/pages/progress/JournalPage'), 'JournalPage')
 export const BodyPage = page(() => import('@/pages/progress/BodyPage'), 'BodyPage')
 export const ExerciseHistoryPage = page(() => import('@/pages/progress/ExerciseHistoryPage'), 'ExerciseHistoryPage')
+export const CoachPage = page(() => import('@/pages/coach/CoachPage'), 'CoachPage')
 export const OnboardingPage = page(() => import('@/pages/onboarding/OnboardingPage'), 'OnboardingPage')
 export const ProfilePage = page(() => import('@/pages/profile/ProfilePage'), 'ProfilePage')
 export const NotFoundPage = page(() => import('@/pages/not-found/NotFoundPage'), 'NotFoundPage')
@@ -71,6 +72,7 @@ const ROUTE_PAGES: [string, Page][] = [
   ['/progress/journal', JournalPage],
   ['/progress/exercise/:exerciseId', ExerciseHistoryPage],
   ['/progress/body', BodyPage],
+  ['/coach', CoachPage],
   ['/profile', ProfilePage],
 ]
 

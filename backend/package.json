@@ -16,6 +16,7 @@
     "test:integration": "vitest run -c vitest.integration.config.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@fitpulse/contracts": "*",
     "@fitpulse/db": "*",
     "@fitpulse/server-core": "*",

@@ -75,6 +75,17 @@ flowchart LR
 | `POST /api/auth/password/forgot` | лист із посиланням на 1 годину; завжди 204 |
 | `POST /api/auth/password/reset` | новий пароль за посиланням; завершує всі сесії |
 | `GET /api/me`, `PATCH /api/me` | акаунт; зміна email лише з поточним паролем |
+| `POST /api/coach` | AI-тренер: `{ messages, today? }` → `{ answer, steps, toolCalls }`; 503 без `ANTHROPIC_API_KEY` |
+
+### AI-тренер
+
+Агент на Claude (`COACH_MODEL`, типово `claude-opus-5-5`) відповідає на питання про тренування лише за даними з журналу. Код у `backend/src/coach/`:
+
+- `tools.ts` — три інструменти зі схемами на Zod: `getWorkouts(from, to)`, `getExerciseHistory(exerciseId)`, `getPersonalRecords()`. Вони лише читають синхронізовані тренування (`sync_records`, `kind = 'workout'`) поточного користувача. Рекорди рахуються за тими самими правилами, що й у застосунку. Модель бачить тренування, лише коли телефон уже синхронізувався.
+- `agent.ts` — цикл: модель вибирає інструмент, сервер перевіряє вхідні дані схемою, виконує інструмент і повертає результат. Не більше 5 викликів моделі, і на останньому інструменти вимкнено (`tool_choice: none`), тож відповідь буде завжди. Системна інструкція забороняє вигадувати дані.
+- `routes.ts` — авторизація, ліміт 10 запитів на хвилину. Ключ API живе тільки на сервері.
+
+Локально ключ кладуть у `.env` поруч із `docker-compose.yml`: `ANTHROPIC_API_KEY=...`.
 
 API адмінки має `POST /api/auth/login`, `refresh`, `logout` і `GET /api/me` з роллю `admin` або `manager`.
 
