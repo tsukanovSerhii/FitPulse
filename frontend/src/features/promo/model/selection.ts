@@ -10,7 +10,7 @@ export const PLACEMENT_TIERS: Record<AdPlacement, AdTier[]> = {
   'post-workout': ['premium'],
 }
 
-export const CATALOG_AD_EVERY = 8
+export const CATALOG_PROMO_EVERY = 8
 
 export const INTERSTITIAL_COOLDOWN_MS = 24 * 60 * 60 * 1000
 const INTERSTITIAL_KEY = 'fitpulse_ad_interstitial_at'

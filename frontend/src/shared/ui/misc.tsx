@@ -1,5 +1,6 @@
-import { type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { beginLoading } from '@/shared/lib/loadingProgress'
 
 export function Divider({ vertical = false, className }: { vertical?: boolean; className?: string }) {
   return (
@@ -36,9 +37,16 @@ export function SkeletonText({ lines = 2, className }: { lines?: number; classNa
 }
 
 /** Wraps skeletons so screen readers hear one "loading" message instead of empty shapes. */
+/** Counts as one loading task for the progress bar while it is mounted. */
+export function PendingLoad() {
+  useEffect(() => beginLoading(), [])
+  return null
+}
+
 export function LoadingRegion({ label = 'Завантаження', children, className }: { label?: string; children: ReactNode; className?: string }) {
   return (
     <div role="status" aria-busy="true" className={className}>
+      <PendingLoad />
       <span className="sr-only">{label}</span>
       {children}
     </div>

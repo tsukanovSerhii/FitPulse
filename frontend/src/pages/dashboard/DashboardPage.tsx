@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
 import { SEO } from '@/shared/seo/SEO'
 import { Stat, buttonClasses } from '@/shared/ui'
-import { AdSlot } from '@/features/ads'
+import { PromoSlot } from '@/features/promo'
 import { DashboardSkeleton, FirstWorkoutCard, LastWorkoutCard, TodayCard, WeekStrip, WeeklyGoalCard, useDashboardData } from '@/features/dashboard'
 import { setWeeklyGoal, weeklyGoalStats } from '@/features/progress/model'
 import { useRepeatWorkout, useStartPlanDay } from '@/features/workoutSession'
@@ -60,7 +60,7 @@ export function DashboardPage() {
             onStart={handleStart}
           />
 
-          <AdSlot placement="dashboard" />
+          <PromoSlot placement="dashboard" />
 
           <WeeklyGoalCard stats={weeklyGoalStats(history, weeklyGoal, now)} onChangeGoal={(goal) => dispatch(setWeeklyGoal(goal))} />
 

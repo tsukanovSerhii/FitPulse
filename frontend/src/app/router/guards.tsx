@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { PendingLoad } from '@/shared/ui'
 import { useAppSelector } from '../store/hooks'
 import { needsOnboarding } from '@/features/profile/model'
 import { loadFromSession, removeFromSession, saveToSession, SESSION_KEYS } from '@/shared/storage/sessionStorage'
@@ -30,6 +31,7 @@ export function GuestOnly({ children }: { children: ReactNode }) {
 /** Signed-in pages wait for the profile, then send a user who has not answered the questionnaire to it. */
 export function RequireOnboarding({ children }: { children: ReactNode }) {
   const { profile, status } = useAppSelector((state) => state.profile)
+  if (status === 'idle' || status === 'loading') return <PendingLoad />
   if (status !== 'succeeded') return null
   if (needsOnboarding(profile)) return <Navigate to="/onboarding" replace />
   return children

@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { useAppSelector } from '../store/hooks'
 import { Wordmark } from '@/shared/ui'
 import { ThemeToggle } from '@/features/theme'
-import { AdSlot } from '@/features/ads'
+import { PromoSlot } from '@/features/promo'
 import { cn } from '@/shared/lib/cn'
 import { Avatar } from '@/shared/ui/Avatar'
 import { NAV_ITEMS } from './navigation'
@@ -46,7 +46,7 @@ export function AppSidebar() {
       </nav>
 
       <div className="space-y-4 border-t border-line p-4">
-        <AdSlot placement="sidebar" />
+        <PromoSlot placement="sidebar" />
         <ThemeToggle className="w-full [&>button]:flex-1" />
         <NavLink
           to="/profile"

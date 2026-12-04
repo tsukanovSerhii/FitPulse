@@ -8,10 +8,10 @@ import {
   markInterstitialShown,
   pickCampaign,
 } from '../model/selection'
-import { AdLabel } from './AdSlot'
+import { PromoLabel } from './PromoSlot'
 
 /** Premium interstitial after a saved workout, at most once a day. */
-export function PostWorkoutAd({ trigger }: { trigger: boolean }) {
+export function PostWorkoutPromo({ trigger }: { trigger: boolean }) {
   const [ad] = useState(() => pickCampaign(DEMO_CAMPAIGNS, 'post-workout'))
   const [open, setOpen] = useState(false)
 
@@ -27,7 +27,7 @@ export function PostWorkoutAd({ trigger }: { trigger: boolean }) {
   if (!ad) return null
 
   return (
-    <Modal isOpen={open} onClose={() => setOpen(false)} maxWidth="md" eyebrow={<AdLabel />} title={ad.title}>
+    <Modal isOpen={open} onClose={() => setOpen(false)} maxWidth="md" eyebrow={<PromoLabel />} title={ad.title}>
       <div className="space-y-4">
         {ad.imageSrc && <img src={ad.imageSrc} alt="" className="aspect-video w-full rounded-md object-cover" />}
         <p className="text-sm text-fg-muted">{ad.body}</p>

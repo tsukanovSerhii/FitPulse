@@ -1,37 +1,36 @@
-import { lazy, Suspense, type ComponentType } from 'react'
+import { Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { MainLayout } from '../layout/MainLayout'
+import { PendingLoad } from '@/shared/ui'
 import { GuestOnly, RequireAuth, RequireOnboarding } from './guards'
-// Every page is its own chunk, so the entry holds only the shell and the user downloads what they open.
-const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
-  lazy(() => load().then((m) => ({ default: m[name] })))
-
-const LandingPage = page(() => import('@/pages/landing/LandingPage'), 'LandingPage')
-const LoginPage = page(() => import('@/pages/login/LoginPage'), 'LoginPage')
-const RegisterPage = page(() => import('@/pages/register/RegisterPage'), 'RegisterPage')
-const ForgotPasswordPage = page(() => import('@/pages/forgot-password/ForgotPasswordPage'), 'ForgotPasswordPage')
-const ResetPasswordPage = page(() => import('@/pages/reset-password/ResetPasswordPage'), 'ResetPasswordPage')
-const PrivacyPage = page(() => import('@/pages/legal/PrivacyPage'), 'PrivacyPage')
-const TermsPage = page(() => import('@/pages/legal/TermsPage'), 'TermsPage')
-const CatalogPage = page(() => import('@/pages/public/CatalogPage'), 'CatalogPage')
-const PublicExercisePage = page(() => import('@/pages/public/PublicExercisePage'), 'PublicExercisePage')
-const PublicProgramPage = page(() => import('@/pages/public/PublicProgramPage'), 'PublicProgramPage')
-const DashboardPage = page(() => import('@/pages/dashboard/DashboardPage'), 'DashboardPage')
-const ExercisesPage = page(() => import('@/pages/exercises/ExercisesPage'), 'ExercisesPage')
-const WorkoutPlansPage = page(() => import('@/pages/plans/WorkoutPlansPage'), 'WorkoutPlansPage')
-const ActiveWorkoutPage = page(() => import('@/pages/workout/ActiveWorkoutPage'), 'ActiveWorkoutPage')
-const ProgressPage = page(() => import('@/pages/progress/ProgressPage'), 'ProgressPage')
-const JournalPage = page(() => import('@/pages/progress/JournalPage'), 'JournalPage')
-const BodyPage = page(() => import('@/pages/progress/BodyPage'), 'BodyPage')
-const ExerciseHistoryPage = page(() => import('@/pages/progress/ExerciseHistoryPage'), 'ExerciseHistoryPage')
-const OnboardingPage = page(() => import('@/pages/onboarding/OnboardingPage'), 'OnboardingPage')
-const ProfilePage = page(() => import('@/pages/profile/ProfilePage'), 'ProfilePage')
-const NotFoundPage = page(() => import('@/pages/not-found/NotFoundPage'), 'NotFoundPage')
-const UiPreviewPage = page(() => import('@/pages/ui-kit/UiPreviewPage'), 'UiPreviewPage')
+import {
+  LandingPage,
+  LoginPage,
+  RegisterPage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  PrivacyPage,
+  TermsPage,
+  CatalogPage,
+  PublicExercisePage,
+  PublicProgramPage,
+  DashboardPage,
+  ExercisesPage,
+  WorkoutPlansPage,
+  ActiveWorkoutPage,
+  ProgressPage,
+  JournalPage,
+  BodyPage,
+  ExerciseHistoryPage,
+  OnboardingPage,
+  ProfilePage,
+  NotFoundPage,
+  UiPreviewPage,
+} from './pages'
 
 export function AppRoutes() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PendingLoad />}>
       <Routes>
         <Route path="welcome" element={<LandingPage />} />
         <Route path="privacy" element={<PrivacyPage />} />

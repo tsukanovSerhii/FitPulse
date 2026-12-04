@@ -6,7 +6,7 @@ import { DEMO_CAMPAIGNS } from '../model/campaigns'
 import { ADS_ENABLED, pickCampaign } from '../model/selection'
 import type { AdCampaign, AdPlacement } from '../model/types'
 
-export function AdLabel({ className }: { className?: string }) {
+export function PromoLabel({ className }: { className?: string }) {
   return (
     <span className={cn('text-[10px] font-semibold uppercase tracking-[0.16em] text-fg-subtle', className)}>Реклама</span>
   )
@@ -21,7 +21,7 @@ function PremiumAd({ ad }: { ad: AdCampaign }) {
       className="group grid overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-line-strong sm:grid-cols-[1fr_200px]"
     >
       <div className="space-y-2 p-5">
-        <AdLabel />
+        <PromoLabel />
         <p className="font-display text-xl uppercase text-fg">{ad.title}</p>
         <p className="text-sm text-fg-muted">{ad.body}</p>
         <span className="inline-flex items-center gap-1 pt-1 text-sm font-semibold text-accent">
@@ -42,7 +42,7 @@ function StandardAd({ ad }: { ad: AdCampaign }) {
       className="flex h-full flex-col justify-between gap-4 rounded-lg border border-dashed border-line-strong bg-surface p-5 transition-colors hover:border-accent"
     >
       <div className="space-y-2">
-        <AdLabel />
+        <PromoLabel />
         <p className="font-semibold text-fg">{ad.title}</p>
         <p className="text-sm text-fg-muted">{ad.body}</p>
       </div>
@@ -54,14 +54,14 @@ function StandardAd({ ad }: { ad: AdCampaign }) {
 function BasicAd({ ad }: { ad: AdCampaign }) {
   return (
     <a href={ad.href} target="_blank" rel="sponsored noopener" className="block rounded-md px-2 py-1.5 text-xs hover:bg-surface-2">
-      <AdLabel className="mr-1.5" />
+      <PromoLabel className="mr-1.5" />
       <span className="text-fg-muted">{ad.title}</span>
     </a>
   )
 }
 
 /** Renders nothing when ads are disabled or a workout is in progress. */
-export function AdSlot({ placement, className }: { placement: AdPlacement; className?: string }) {
+export function PromoSlot({ placement, className }: { placement: AdPlacement; className?: string }) {
   const isTraining = useAppSelector((state) => state.workoutSession.isActive)
   const [ad] = useState(() => pickCampaign(DEMO_CAMPAIGNS, placement))
 
