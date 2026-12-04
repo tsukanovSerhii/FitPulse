@@ -27,6 +27,9 @@ x-node: &node
     REDIS_URL: redis://redis:6379
     # File watching over bind mounts from Windows and macOS
     CHOKIDAR_USEPOLLING: 'true'
+    # Polling keeps Node's file threads busy; with the default four, every file the dev server read
+    # (the page, each static file) waited about half a second behind it
+    UV_THREADPOOL_SIZE: '16'
 
 x-backend-deps: &backend-deps
   db:
@@ -89,6 +92,8 @@ services:
       MAIL_PROVIDER: smtp
       SMTP_URL: smtp://mailpit:1025
       RATE_LIMIT_ENABLED: 'false'
+      # AI coach: put ANTHROPIC_API_KEY=... in .env next to this file (git ignores it)
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - '3000:3000'
     depends_on:

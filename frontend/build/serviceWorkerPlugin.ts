@@ -12,7 +12,7 @@ export function serviceWorker(): Plugin {
     generateBundle(_, bundle) {
       // Fonts are split into many unicode subsets; only the ones a page uses get cached at runtime
       const built = Object.keys(bundle).filter((file) => /\.(js|css)$/.test(file))
-      const precache = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', ...built.map((file) => `/${file}`)]
+      const precache = ['/', '/index.html', '/theme.js', '/boot.js', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', ...built.map((file) => `/${file}`)]
       const version = Date.now().toString(36)
       const template = readFileSync(new URL('./service-worker.js', import.meta.url), 'utf8')
       this.emitFile({

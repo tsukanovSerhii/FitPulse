@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
-import { PostWorkoutAd } from '@/features/ads'
+import { PostWorkoutPromo } from '@/features/promo'
 import {
   deleteWorkoutLogAsync,
   fetchProgress,
@@ -48,7 +48,7 @@ export function ProgressPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <PostWorkoutAd trigger={justFinished} />
+      <PostWorkoutPromo trigger={justFinished} />
       <SEO {...PAGE_META.progress} />
       <PageHeader compact title="Прогрес" description="Журнал тренувань і особисті рекорди" />
       <ProgressTabs />

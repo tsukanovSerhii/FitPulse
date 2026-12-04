@@ -17,6 +17,8 @@ import { createUserSessionRepo } from './auth/users.js'
 import type { ApiConfig } from './config.js'
 import { activityRoutes } from './analytics/routes.js'
 import { scheduleCleanup } from './analytics/cleanup.js'
+import type { CreateMessage } from './coach/agent.js'
+import { anthropicCreateMessage, coachRoutes } from './coach/routes.js'
 import { exerciseRoutes } from './exercises/routes.js'
 import { meRoutes } from './me/routes.js'
 import { syncRoutes } from './sync/routes.js'
@@ -31,10 +33,12 @@ export interface AppDeps {
   now?: () => Date
   /** Defaults to the database at GEOIP_DB */
   geo?: GeoLookup
+  /** The AI coach's model calls; defaults to the Messages API when ANTHROPIC_API_KEY is set */
+  createMessage?: CreateMessage
 }
 
 /** The app API: health, accounts and the signed-in user's profile. */
-export async function buildApp({ config, prisma, redis, mailer, now, geo }: AppDeps) {
+export async function buildApp({ config, prisma, redis, mailer, now, geo, createMessage }: AppDeps) {
   const app = await buildServiceApp({ config, prisma, redis })
   const tokens = createAccessTokens(config.JWT_SECRET)
   const sessions = createSessionService({
@@ -52,7 +56,8 @@ export async function buildApp({ config, prisma, redis, mailer, now, geo }: AppD
   await app.register(meRoutes, { prefix: '/api/me', config, prisma, redis, tokens })
   await app.register(syncRoutes, { prefix: '/api/sync', config, prisma, redis, tokens, now })
   await app.register(exerciseRoutes, { prefix: '/api/exercises', prisma, redis, tokens })
-  await app.register(activityRoutes, { prefix: '/api/activity', prisma, redis, tokens })
+  await app.register(coachRoutes, { prefix: '/api/coach', config, prisma, redis, tokens, createMessage: createMessage ?? anthropicCreateMessage(config) })
+  await app.register(activityRoutes,{ prefix: '/api/activity', prisma, redis, tokens })
   if (config.NODE_ENV !== 'test') {
     const stop = scheduleCleanup(prisma, app.log)
     app.addHook('onClose', async () => stop())

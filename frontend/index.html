@@ -50,9 +50,46 @@
     </script>
 
     <!-- Google Fonts: Oswald (display), Manrope (body), JetBrains Mono (numbers) — all with Cyrillic -->
+    <!-- Start screen while the app loads (public/boot.js). Inline: it has to paint before any stylesheet -->
+    <style>
+      .boot { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1.5rem; background: #f4f4f2; color: #111113; font-family: 'Manrope Variable', system-ui, -apple-system, sans-serif; transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.25s; }
+      .dark .boot { background: #0e0e10; color: #f4f4f5; }
+      .boot[hidden], .boot [hidden] { display: none; }
+      .boot-out { opacity: 0; visibility: hidden; pointer-events: none; }
+      .boot-inner { width: min(19rem, 100%); text-align: center; opacity: 0; transition: opacity 0.25s; }
+      .boot-on .boot-inner { opacity: 1; }
+      .boot-mark { margin: 0 0 2rem; font: 600 1.25rem/1 'Oswald Variable', 'Arial Narrow', sans-serif; letter-spacing: 0.02em; text-transform: uppercase; }
+      .boot-num { margin: 0; font: 600 clamp(4.75rem, 24vw, 7.5rem)/0.9 'Oswald Variable', 'Arial Narrow', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; transition: opacity 0.3s; }
+      .boot-num small { margin-left: 0.06em; font-size: 0.36em; vertical-align: 1.15em; }
+      .boot-mark span, .boot-num small { color: #865a0b; }
+      .dark .boot-mark span, .dark .boot-num small { color: #e2b259; }
+      .boot-track { position: relative; height: 3px; margin: 1.75rem 0 1rem; overflow: hidden; border-radius: 3px; background: rgb(0 0 0 / 0.08); }
+      .dark .boot-track { background: rgb(255 255 255 / 0.08); }
+      .boot-bar { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: #865a0b; transform: scaleX(0); transform-origin: left; }
+      .dark .boot-bar { background: #e2b259; }
+      .boot-bar::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent); animation: boot-shine 1.3s ease-in-out infinite; }
+      .boot-note { min-height: 1.4em; margin: 0; font-size: 0.8125rem; line-height: 1.4; color: #67676f; }
+      .dark .boot-note { color: #8e8e98; }
+      .boot-retry { height: 2.75rem; margin-top: 1.25rem; padding: 0 1.25rem; border: 0; border-radius: 0.5rem; background: #865a0b; color: #fff; font: 600 0.875rem/1 inherit; cursor: pointer; }
+      .dark .boot-retry { background: #e2b259; color: #111113; }
+      .boot-failed .boot-num { opacity: 0.3; }
+      .boot-failed .boot-bar::after { animation: none; }
+      @keyframes boot-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+      @media (prefers-reduced-motion: reduce) { .boot-bar::after { animation: none; } }
+    </style>
   </head>
   <body>
+    <div id="boot" class="boot" hidden>
+      <div class="boot-inner" role="progressbar" aria-label="Завантаження FitPulse" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <p class="boot-mark">Fit<span>Pulse</span></p>
+        <p class="boot-num" aria-hidden="true"><span data-boot-num>0</span><small>%</small></p>
+        <div class="boot-track"><div class="boot-bar" data-boot-bar></div></div>
+        <p class="boot-note" data-boot-note aria-live="polite"></p>
+        <button type="button" class="boot-retry" data-boot-retry hidden>Оновити сторінку</button>
+      </div>
+    </div>
     <div id="root"></div>
+    <script src="/boot.js"></script>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>

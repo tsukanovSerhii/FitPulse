@@ -39,6 +39,12 @@ describe('api', () => {
     expect(res.json()).toEqual({ status: 'ok', checks: { database: 'ok', redis: 'ok' } })
   })
 
+  it('the coach needs a signed-in user', async () => {
+    app = await buildApp({ config: loadConfig(env), ...stubs(true) })
+    const res = await app.inject({ method: 'POST', url: '/api/coach', payload: { messages: [{ role: 'user', content: 'Що я тренував?' }] } })
+    expect(res.statusCode).toBe(401)
+  })
+
   it('defaults to port 3000', () => {
     expect(loadConfig(env).PORT).toBe(3000)
   })

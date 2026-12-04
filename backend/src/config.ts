@@ -10,6 +10,10 @@ export const apiEnvSchema = z.intersection(
     RATE_LIMIT_ENABLED: z.stringbool().default(true),
     /** Path to the DB-IP City Lite .mmdb file; without it countries stay empty */
     GEOIP_DB: z.string().optional(),
+    /** Key for the AI coach; without it POST /api/coach answers 503. Stays on the server */
+    // Empty counts as unset: docker compose passes an empty value when .env has no key
+    ANTHROPIC_API_KEY: z.string().optional(),
+    COACH_MODEL: z.string().default('claude-opus-5-5'),
   }),
   mailEnvSchema,
 )

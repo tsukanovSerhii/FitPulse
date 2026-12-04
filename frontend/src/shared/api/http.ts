@@ -101,10 +101,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (res.status === 204) return undefined as T
-  // nginx answers 502–504 itself when the API is asleep or down
-  if (res.status >= 502 && res.status <= 504) throw new NetworkError()
-
   const body = await res.json().catch(() => null)
+  // nginx answers 502–504 itself when the API is asleep or down; a 503 with the API's own error
+  // (a busy server, an unconfigured service) carries a message worth showing
+  if (res.status >= 502 && res.status <= 504 && !body?.error) throw new NetworkError()
+
   if (!res.ok) {
     const retryAfter = Number(res.headers.get('retry-after')) || undefined
     throw new ApiError(res.status, body?.error?.code ?? 'UNKNOWN', body?.error?.message ?? 'Щось пішло не так. Спробуйте ще раз', {

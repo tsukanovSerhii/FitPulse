@@ -12,6 +12,7 @@ import { installErrorReporting } from '@/shared/lib/errorReporter'
 import { setTransport } from '@/shared/api/http'
 import { restoreSession } from '@/features/auth/model'
 import { startSync, startSyncTimers } from './store/syncListeners'
+import { preloadLikelyPages, preloadRoute } from './router/pages'
 
 installErrorReporting()
 
@@ -24,13 +25,23 @@ store.dispatch(restoreSession()).then((action) => {
   window.addEventListener('online', () => void store.dispatch(restoreSession()), { once: true })
 })
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Provider store={store}>
-      <App />
-    </Provider>
-  </StrictMode>,
-)
+const signedIn = Boolean(store.getState().auth.user)
+// The first render waits for the page's chunk (already fetching through the preload links), so it
+// shows the page itself, not an empty fallback that React keeps for at least 300 ms. A slow or failed
+// download renders anyway: the page then suspends or reports the error as usual
+const firstPage = Promise.race([preloadRoute(window.location.pathname, signedIn), new Promise((resolve) => setTimeout(resolve, 3000))])
+void firstPage
+  .catch(() => {})
+  .then(() => {
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <Provider store={store}>
+          <App />
+        </Provider>
+      </StrictMode>,
+    )
+    preloadLikelyPages(signedIn)
+  })
 
 registerServiceWorker()
 startSync()

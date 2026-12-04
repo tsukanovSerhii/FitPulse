@@ -2,13 +2,14 @@ import { createPrismaClient } from '@fitpulse/db'
 import { createRedis, type MailMessage, type Mailer } from '@fitpulse/server-core'
 import type { LightMyRequestResponse } from 'fastify'
 import { buildApp } from '../src/app.js'
+import type { CreateMessage } from '../src/coach/agent.js'
 import { cleanupOldData } from '../src/analytics/cleanup.js'
 import { loadConfig, type ApiConfig } from '../src/config.js'
 
 export const PASSWORD = 'secret123'
 
 /** The API on the test database and Redis, with captured emails and an adjustable clock. */
-export async function buildTestApp(overrides: Partial<Record<string, string>> = {}) {
+export async function buildTestApp(overrides: Partial<Record<string, string>> = {}, createMessage?: CreateMessage) {
   const config: ApiConfig = loadConfig({
     ...process.env,
     NODE_ENV: 'test',
@@ -35,7 +36,7 @@ export async function buildTestApp(overrides: Partial<Record<string, string>> = 
     },
   }
   let clock: Date | null = null
-  const app = await buildApp({ config, prisma, redis, mailer, now: () => clock ?? new Date() })
+  const app = await buildApp({ config, prisma, redis, mailer, createMessage, now: () => clock ?? new Date() })
 
   return {
     app,

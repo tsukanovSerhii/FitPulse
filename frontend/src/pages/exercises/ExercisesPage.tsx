@@ -4,7 +4,7 @@ import { Dumbbell, Plus } from 'lucide-react'
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
 import { SEO } from '@/shared/seo/SEO'
 import { Button, EmptyState, IconButton, PageHeader } from '@/shared/ui'
-import { AdSlot, CATALOG_AD_EVERY } from '@/features/ads'
+import { PromoSlot, CATALOG_PROMO_EVERY } from '@/features/promo'
 import {
   AddExerciseModal,
   ExerciseCard,
@@ -161,7 +161,7 @@ export function ExercisesPage() {
                   onToggleFavorite={handleToggleFavorite}
                   onSelect={select}
                 />
-                {(i + 1) % CATALOG_AD_EVERY === 0 && <AdSlot placement="catalog" />}
+                {(i + 1) % CATALOG_PROMO_EVERY === 0 && <PromoSlot placement="catalog" />}
               </Fragment>
             ))}
           </div>

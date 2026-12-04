@@ -13,7 +13,7 @@ const ad = (id: string, tier: AdCampaign['tier'], weight?: number): AdCampaign =
   href: '#',
 })
 
-describe('ads selection', () => {
+describe('promo selection', () => {
   it('picks only tiers allowed for the placement', () => {
     const campaigns = [ad('b', 'basic'), ad('p', 'premium')]
     expect(pickCampaign(campaigns, 'sidebar')?.id).toBe('b')
