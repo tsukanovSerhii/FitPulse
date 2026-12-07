@@ -126,7 +126,8 @@ export function ExerciseDetailModal({
           </div>
         )}
 
-        <TechniquePlayer key={exercise.id} exercise={exercise} />
+        {/* Sibling keys must differ: with the note's key the same, React kept each old player on screen */}
+        <TechniquePlayer key={`player-${exercise.id}`} exercise={exercise} />
 
         {exercise.stress && exercise.stress.length > 0 && (
           <p className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-fg">
@@ -141,7 +142,7 @@ export function ExerciseDetailModal({
           </div>
         )}
 
-        {onSelectExercise && <ExerciseNote key={exercise.id} exerciseId={exercise.id} />}
+        {onSelectExercise && <ExerciseNote key={`note-${exercise.id}`} exerciseId={exercise.id} />}
 
         {onSelectExercise && (
           <Link
