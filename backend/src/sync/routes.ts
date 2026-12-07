@@ -1,6 +1,7 @@
 import { SYNC_LIMITS, syncRequestSchema, syncResponseSchema, type SyncChange } from '@fitpulse/contracts'
 import { authenticate, rateLimit } from '@fitpulse/server-core'
 import { requireActiveUser } from '../auth/active-user.js'
+import { checkRecord, storableText } from './records.js'
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import type { AccessTokens, ApiConfig, PrismaClient, Redis } from '../deps.js'
@@ -15,6 +16,8 @@ interface Row {
 }
 
 const FUTURE_SLACK_MS = 5 * 60 * 1000
+
+// The app's records nest a few levels; Postgres also gives up on very deep jsonb
 const key = (kind: string, id: string) => `${kind}\u0000${id}`
 
 const toChange = (row: Row): SyncChange => ({
@@ -43,11 +46,9 @@ export async function syncRoutes(
       // A bad record is skipped and reported, so it cannot stop the rest of the device's sync
       const rejected: { kind: SyncChange['kind']; id: string; reason: 'too_large' | 'invalid' }[] = []
       const accepted = request.body.changes.filter((change) => {
-        const text = JSON.stringify(change.data ?? null)
-        if (text.length > SYNC_LIMITS.recordBytes) rejected.push({ kind: change.kind, id: change.id, reason: 'too_large' })
-        // Postgres jsonb cannot store the NUL character
-        else if (text.includes('\\u0000')) rejected.push({ kind: change.kind, id: change.id, reason: 'invalid' })
-        else return true
+        const verdict = storableText(change.id) ? checkRecord(change.data) : 'invalid'
+        if (verdict === 'ok') return true
+        rejected.push({ kind: change.kind, id: change.id, reason: verdict })
         return false
       })
 

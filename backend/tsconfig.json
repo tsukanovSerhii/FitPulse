@@ -2,6 +2,8 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "src",
+    // Node 24 runs the API: String.prototype.isWellFormed and the rest of ES2024 are there
+    "lib": ["ES2024"],
     "outDir": "dist"
   },
   "include": [
