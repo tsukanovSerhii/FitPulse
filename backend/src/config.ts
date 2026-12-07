@@ -14,6 +14,9 @@ export const apiEnvSchema = z.intersection(
     // Empty counts as unset: docker compose passes an empty value when .env has no key
     ANTHROPIC_API_KEY: z.string().optional(),
     COACH_MODEL: z.string().default('claude-opus-5-5'),
+    /** Questions a day that reach the model, per user and for everyone; ready answers do not count */
+    COACH_DAILY_LIMIT: z.coerce.number().int().positive().default(30),
+    COACH_GLOBAL_DAILY_LIMIT: z.coerce.number().int().positive().default(1000),
   }),
   mailEnvSchema,
 )

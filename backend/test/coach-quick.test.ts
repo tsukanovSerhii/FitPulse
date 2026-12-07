@@ -29,11 +29,40 @@ describe('matchIntent', () => {
     ['Які мої особисті рекорди?', 'records'],
     ['Яке було моє останнє тренування?', 'lastWorkout'],
     ['Скільки тренувань цього місяця?', 'thisMonth'],
+    ['Що я робив на цьому тижні?', 'thisWeek'],
+    ['Скільки тренувань у цьому місяці?', 'thisMonth'],
+    ['Скільки разів я тренувався цього тижня?', 'thisWeek'],
+    ['Скільки я займалась цього місяця?', 'thisMonth'],
+    ['Коли я востаннє тренувався?', 'lastWorkout'],
+    ['Привіт! Мої рекорди?', 'records'],
   ])('%s → %s', (question, intent) => {
     expect(matchIntent(question)?.name).toBe(intent)
   })
 
-  it.each(['Що потренувати завтра?', 'Де в мене прогрес у присіданнях?', 'Чому я не росту в жимі цього тижня?', 'Привіт'])('leaves "%s" to the agent', (question) => {
+  it.each([
+    'Що потренувати завтра?',
+    'Де в мене прогрес у присіданнях?',
+    'Чому я не росту в жимі цього тижня?',
+    'Привіт',
+    // Asks for judgement, not a list
+    'Чи достатньо я тренувався цього тижня?',
+    'Оціни мої тренування цього місяця',
+    'Як побити рекорд у жимі?',
+    // Narrows the question to something the ready answer ignores
+    'Коли було моє останнє тренування спини?',
+    'Який мій рекорд у присіданнях?',
+    'Скільки разів я присідав за місяць?',
+    'Покажи останні тренування за тиждень',
+    // Records for a period: the ready answer lists all-time records
+    'Які мої рекорди цього місяця?',
+    'Скільки рекордів цього тижня?',
+    // A number narrows the period
+    'Рекорди 2025?',
+    'Мої рекорди за 3 місяці',
+    // The agent answers in the user's language; ready answers are Ukrainian only
+    'What did I do this week?',
+    'Show my personal records',
+  ])('leaves "%s" to the agent', (question) => {
     expect(matchIntent(question)).toBeUndefined()
   })
 })
@@ -66,6 +95,11 @@ describe('quickAnswer', () => {
   it('counts this month', async () => {
     const res = await quickAnswer('Скільки я тренувався цього місяця?', data(log), TODAY)
     expect(res!.answer).toBe('Цього місяця 1 тренування: 50 хв у залі, тоннаж 1000 кг.')
+  })
+
+  it('names an empty month in the locative case', async () => {
+    const res = await quickAnswer('Скільки я тренувався цього місяця?', data(log.slice(0, 2)), TODAY)
+    expect(res!.answer).toBe('У грудні тренувань у журналі ще немає.')
   })
 
   it('returns nothing for a question that needs the agent', async () => {

@@ -90,20 +90,46 @@ describe('POST /api/sync', () => {
     expect(res.json().error.code).toBe('ACCOUNT_BLOCKED')
   })
 
+  it('deep nesting is refused, not a stack overflow that fails the whole batch', async () => {
+    // Raw JSON: the test client itself cannot stringify an object this deep
+    const deep = '{"a":'.repeat(5000) + '1' + '}'.repeat(5000)
+    const payload = `{"cursor":"0","changes":[{"kind":"plan","id":"deep","data":${deep},"updatedAt":"${at(1)}"},{"kind":"plan","id":"fine","data":{"name":"ok"},"updatedAt":"${at(1)}"}]}`
+    const res = await t.app.inject({ method: 'POST', url: '/api/sync', headers: { ...bearer(tokenA), 'content-type': 'application/json' }, payload })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ applied: 1, rejected: [{ kind: 'plan', id: 'deep', reason: 'invalid' }] })
+  })
+
+  it('a record of megabytes of small values is refused as too large, the rest still syncs', async () => {
+    const flat = `[${'0,'.repeat(2_400_000)}0]`
+    const payload = `{"cursor":"0","changes":[{"kind":"plan","id":"flat","data":${flat},"updatedAt":"${at(1)}"},{"kind":"plan","id":"fine2","data":{"name":"ok"},"updatedAt":"${at(1)}"}]}`
+    const res = await t.app.inject({ method: 'POST', url: '/api/sync', headers: { ...bearer(tokenA), 'content-type': 'application/json' }, payload })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ applied: 1, rejected: [{ kind: 'plan', id: 'flat', reason: 'too_large' }] })
+  })
+
   it('a record over 64 KB is skipped and reported, the rest still syncs', async () => {
     const res = await sync(tokenA, {
       cursor: '0',
       changes: [
         { kind: 'plan', id: 'big', data: { text: 'x'.repeat(70 * 1024) }, updatedAt: at(1) },
         { kind: 'plan', id: 'nul', data: { text: 'bad\u0000byte' }, updatedAt: at(1) },
+        // Postgres rejects the whole jsonb for half of a surrogate pair, so one such record used to fail every batch
+        { kind: 'plan', id: 'half', data: { text: 'bad\ud800pair' }, updatedAt: at(1) },
+        { kind: 'plan', id: 'key', data: { ['k\u0000']: 1 }, updatedAt: at(1) },
         { kind: 'plan', id: 'ok', data: { name: 'fine' }, updatedAt: at(1) },
+        { kind: 'plan', id: 'id\ud800', data: { name: 'bad id' }, updatedAt: at(1) },
+        // Text that only spells an escape is fine
+        { kind: 'plan', id: 'typed', data: { note: 'C:\\u0000 and \\ud800' }, updatedAt: at(1) },
       ],
     })
     expect(res.statusCode).toBe(200)
-    expect(res.json().applied).toBe(1)
+    expect(res.json().applied).toBe(2)
     expect(res.json().rejected).toEqual([
       { kind: 'plan', id: 'big', reason: 'too_large' },
       { kind: 'plan', id: 'nul', reason: 'invalid' },
+      { kind: 'plan', id: 'half', reason: 'invalid' },
+      { kind: 'plan', id: 'key', reason: 'invalid' },
+      { kind: 'plan', id: 'id\ud800', reason: 'invalid' },
     ])
   })
 })

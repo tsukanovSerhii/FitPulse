@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { askCoach, COACH_MAX_STEPS, type CreateMessage } from '../src/coach/agent.js'
-import { coachData, personalRecords, runTool, toolDefinitions, type CoachData, type Workout } from '../src/coach/tools.js'
+import { COACH_MAX_LOADED, coachData, personalRecords, runTool, toolDefinitions, type CoachData, type Workout } from '../src/coach/tools.js'
 
 const workout = (date: string, exercises: Partial<Workout['exercises'][number]>[]): Workout => ({
   id: `w-${date}`,
@@ -108,7 +108,8 @@ describe('coach data', () => {
     const d = coachData(prisma, 'user-1')
     const [a, b] = await Promise.all([d.workouts(), d.workouts()])
 
-    expect(queries).toEqual([{ where: { userId: 'user-1', kind: 'workout', deletedAt: null }, select: { data: true } }])
+    // Bounded: the most recently synced workouts, so a huge log cannot exhaust the server's memory
+    expect(queries).toEqual([{ where: { userId: 'user-1', kind: 'workout', deletedAt: null }, select: { data: true }, orderBy: { updatedAt: 'desc' }, take: COACH_MAX_LOADED }])
     expect(a).toBe(b)
     expect(a.map((w) => w.id)).toEqual(['w-2026-11-20', 'w-2026-11-27'])
   })

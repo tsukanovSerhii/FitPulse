@@ -37,10 +37,14 @@ export interface CoachData {
   workouts: () => Promise<Workout[]>
 }
 
+/** Workouts read per request: years of training at four a week, and a ceiling on the memory one request can take. */
+export const COACH_MAX_LOADED = 1000
+
 /**
- * Reads one account's workouts once per request, oldest first. The query is the only way the
- * tools reach the database, and it is a SELECT scoped to `userId`: the agent cannot change data
- * or see another account.
+ * Reads one account's workouts once per request and hands them to the tools oldest first. The
+ * query is the only way the tools reach the database, and it is a SELECT scoped to `userId`: the
+ * agent cannot change data or see another account. Only the COACH_MAX_LOADED most recently
+ * synced are read, so an old workout not touched since can drop out of all-time answers.
  */
 export function coachData(prisma: PrismaClient, userId: string): CoachData {
   let cached: Promise<Workout[]> | undefined
@@ -48,6 +52,8 @@ export function coachData(prisma: PrismaClient, userId: string): CoachData {
     const rows = await prisma.syncRecord.findMany({
       where: { userId, kind: 'workout', deletedAt: null },
       select: { data: true },
+      orderBy: { updatedAt: 'desc' },
+      take: COACH_MAX_LOADED,
     })
     return rows
       .map((row) => workoutSchema.safeParse(row.data))

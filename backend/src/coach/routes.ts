@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { coachRequestSchema, coachResponseSchema, ErrorCode, errorResponseSchema } from '@fitpulse/contracts'
-import { authenticate, rateLimit } from '@fitpulse/server-core'
+import { AuthError, authenticate, rateLimit } from '@fitpulse/server-core'
 import type { FastifyInstance } from 'fastify'
 import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { requireActiveUser } from '../auth/active-user.js'
@@ -46,6 +46,23 @@ export async function coachRoutes(
       const quick = await quickAnswer(request.body.messages.at(-1)!.content, data, today)
       if (quick) return quick
       if (!createMessage) throw new CoachUnavailableError('AI-тренер не налаштований: на сервері немає ANTHROPIC_API_KEY')
+
+      // A daily budget for the paid path, per user and for everyone. Unlike sign-in limits it fails
+      // closed: with Redis down nothing would stop a loop of model calls
+      const day = { windowSeconds: 24 * 60 * 60, enabled: config.RATE_LIMIT_ENABLED, log: app.log, failClosed: true }
+      try {
+        await rateLimit(redis, { ...day, key: `coach-day:${userId}`, limit: config.COACH_DAILY_LIMIT })
+      } catch (error) {
+        if (error instanceof AuthError) throw error
+        throw new CoachUnavailableError()
+      }
+      try {
+        await rateLimit(redis, { ...day, key: 'coach-day', limit: config.COACH_GLOBAL_DAILY_LIMIT })
+      } catch (error) {
+        // This user went over nothing: "too many attempts" would be wrong, the coach is out for today
+        if (error instanceof AuthError) request.log.warn({ limit: config.COACH_GLOBAL_DAILY_LIMIT }, 'coach global daily budget reached')
+        throw new CoachUnavailableError()
+      }
 
       try {
         const answer = await askCoach({

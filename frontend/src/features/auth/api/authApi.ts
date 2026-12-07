@@ -27,6 +27,11 @@ function rememberedOnDevice(): boolean {
   return loadFromStorage<string | null>(STORAGE_KEYS.SESSION, null) !== null
 }
 
+/** Signing out takes the account's data off this device: it was not remembered here. */
+export function clearsDataOnSignOut(): boolean {
+  return currentUserId() !== null && !rememberedOnDevice()
+}
+
 function forgetUser() {
   removeFromStorage(STORAGE_KEYS.SESSION)
   removeFromStorage(STORAGE_KEYS.AUTH_USER)

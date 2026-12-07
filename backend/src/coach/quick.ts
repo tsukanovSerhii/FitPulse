@@ -3,12 +3,14 @@ import { personalRecords, type CoachData, type Workout } from './tools.js'
 
 /**
  * Common questions answered straight from the log, without the model: instant, free, and available
- * when no API key is set. Anything that needs judgement ("what should I train tomorrow") goes to the agent.
+ * when no API key is set. Only plain lookups get one: a question that needs judgement ("what should I
+ * train tomorrow") or narrows the lookup ("my last back workout") goes to the agent.
  */
 
 const dayFormat = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const weekdayFormat = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', timeZone: 'UTC' })
-const monthFormat = new Intl.DateTimeFormat('uk-UA', { month: 'long', timeZone: 'UTC' })
+// Intl gives the nominative ("грудень"); "у грудні" needs the locative
+const MONTHS_LOCATIVE = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні']
 
 const dayOf = (iso: string) => iso.slice(0, 10)
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`)
@@ -40,7 +42,7 @@ interface Intent {
 const thisWeek: Intent = {
   name: 'thisWeek',
   tool: 'getWorkouts',
-  match: /(цього|цей|за)\s+тиждень|цього\s+тижня|this\s+week/,
+  match: /(цього|цей|за)\s+тиждень|цього\s+тижня|(у|в|на)\s+цьому\s+тижні/,
   answer: (workouts, today) => {
     // Weeks start on Monday
     const from = addDays(today, -((asDate(today).getUTCDay() + 6) % 7))
@@ -57,7 +59,7 @@ const thisWeek: Intent = {
 const records: Intent = {
   name: 'records',
   tool: 'getPersonalRecords',
-  match: /рекорд|personal\s+record|\bpr\b/,
+  match: /рекорд/,
   answer: (workouts) => {
     const prs = personalRecords(workouts)
     if (prs.length === 0) return { text: 'Особистих рекордів поки немає: у журналі ще немає вправ із вагою.', input: {} }
@@ -71,7 +73,7 @@ const records: Intent = {
 const lastWorkout: Intent = {
   name: 'lastWorkout',
   tool: 'getWorkouts',
-  match: /останн\S*\s+тренуван|last\s+workout/,
+  match: /останнє\s+тренуван|востаннє/,
   answer: (workouts, today) => {
     const past = workouts.filter((w) => dayOf(w.date) <= today)
     const last = past.at(-1)
@@ -84,11 +86,11 @@ const lastWorkout: Intent = {
 const thisMonth: Intent = {
   name: 'thisMonth',
   tool: 'getWorkouts',
-  match: /(цього|цей|за)\s+місяц|this\s+month/,
+  match: /(цього|цей|за)\s+місяц|(у|в|на)\s+цьому\s+місяці/,
   answer: (workouts, today) => {
     const from = `${today.slice(0, 7)}-01`
     const month = workouts.filter((w) => dayOf(w.date) >= from && dayOf(w.date) <= today)
-    const name = monthFormat.format(asDate(today))
+    const name = MONTHS_LOCATIVE[asDate(today).getUTCMonth()]
     if (month.length === 0) return { text: `У ${name} тренувань у журналі ще немає.`, input: { from, to: today } }
     const volume = month.reduce((sum, w) => sum + w.totalVolumeKg, 0)
     const minutes = Math.round(month.reduce((sum, w) => sum + w.durationSeconds, 0) / 60)
@@ -99,16 +101,33 @@ const thisMonth: Intent = {
   },
 }
 
-// Order matters: "рекорд цього тижня" is about records, "останнє тренування" is not about the week
+// Order matters: "останнє тренування цього тижня" is the last workout
 const INTENTS = [records, lastWorkout, thisWeek, thisMonth]
+const PERIODS = [thisWeek, thisMonth]
 
-/** Words that mean the question asks for judgement, not a lookup. */
-const NEEDS_JUDGEMENT = /чому|порад|що\s+(мені\s+)?(потренувати|робити|тренувати\s+(завтра|далі|наступн))|як\s+(покращ|збільш|прогрес)|прогрес|should|why|advice/
+/**
+ * Words a plain lookup question may contain. A ready answer is given only when every word of the
+ * question is one of these: anything else ("спини", "у жимі", "оціни", "чи достатньо") narrows or
+ * changes the question, and the ready answer would answer a different one.
+ */
+const PLAIN_WORDS = new Set(
+  `привіт я мене мені мій моя моє мої мого моїх в у на за що які яке який яка скільки коли
+   покажи скажи розкажи назви нагадай будь ласка було були був є всі усі разів
+   цього цей цьому тиждень тижня тижні місяць місяця місяці
+   тренування тренувань тренуванні тренував тренувала тренувався тренувалася тренувалась займався займалася займалась робив робила
+   рекорд рекорди рекордів особисті особистий особистих останнє востаннє`.split(/\s+/),
+)
+
+// Numbers count as words: "рекорди 2025" narrows the period
+const isPlain = (q: string) => (q.match(/[\p{L}\p{N}']+/gu) ?? []).every((word) => PLAIN_WORDS.has(word))
 
 export function matchIntent(question: string): Intent | undefined {
   const q = question.toLowerCase().replaceAll('’', "'")
-  if (NEEDS_JUDGEMENT.test(q)) return undefined
-  return INTENTS.find((intent) => intent.match.test(q))
+  if (!isPlain(q)) return undefined
+  const intent = INTENTS.find((i) => i.match.test(q))
+  // Records come for all time and as a list: a period or a count asks for something else
+  if (intent === records && (/скільки/.test(q) || PERIODS.some((p) => p.match.test(q)))) return undefined
+  return intent
 }
 
 /** A ready answer for a common question, or undefined when the agent should answer. */

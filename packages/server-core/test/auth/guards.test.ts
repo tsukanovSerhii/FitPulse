@@ -33,6 +33,12 @@ describe('rateLimit', () => {
     ).resolves.toBeUndefined()
   })
 
+  it('with failClosed, a Redis outage refuses the request instead', async () => {
+    await expect(
+      rateLimit(brokenRedis, { key: 'k', limit: 1, windowSeconds: 60, enabled: true, log: silentLog, failClosed: true }),
+    ).rejects.toThrow('redis down')
+  })
+
   it('repairs a counter left without an expiry', async () => {
     const { redis, values } = fakeRedis()
     values.set('rate:stuck', { value: '50' })

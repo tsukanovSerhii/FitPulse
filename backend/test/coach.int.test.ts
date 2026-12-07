@@ -65,6 +65,28 @@ describe('POST /api/coach', () => {
     expect(res.json().error.code).toBe('SERVICE_UNAVAILABLE')
   })
 
+  it('caps model questions per user per day; ready answers stay free', async () => {
+    t = await buildTestApp({ COACH_DAILY_LIMIT: '2' }, echoModel)
+    const token = (await register(t)).json().accessToken
+    expect((await ask(token)).statusCode).toBe(200)
+    expect((await ask(token)).statusCode).toBe(200)
+    expect((await ask(token, 'Що я тренував цього тижня?')).statusCode).toBe(200)
+    const over = await ask(token)
+    expect(over.statusCode).toBe(429)
+    expect(over.json().error.code).toBe('RATE_LIMITED')
+  })
+
+  it('caps model questions for everyone together', async () => {
+    t = await buildTestApp({ COACH_GLOBAL_DAILY_LIMIT: '1' }, echoModel)
+    const ira = (await register(t)).json().accessToken
+    const max = (await register(t, { email: 'max@mail.com', name: 'Max' })).json().accessToken
+    expect((await ask(ira)).statusCode).toBe(200)
+    // Max went over nothing: the coach is unavailable for now, not "too many attempts"
+    const res = await ask(max)
+    expect(res.statusCode).toBe(503)
+    expect(res.json().error.code).toBe('SERVICE_UNAVAILABLE')
+  })
+
   it('refuses a conversation that does not end with a question', async () => {
     t = await buildTestApp({}, echoModel)
     const token = (await register(t)).json().accessToken
