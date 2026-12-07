@@ -11,10 +11,20 @@ declare module 'fastify' {
   }
 }
 
-/** Fixed-window limit; Redis being down never blocks a sign-in. */
+type RateLimitOpts = {
+  key: string
+  limit: number
+  windowSeconds: number
+  enabled: boolean
+  log: WarnLog
+  /** Redis being down refuses the request: for limits that guard money, not sign-ins */
+  failClosed?: boolean
+}
+
+/** Fixed-window limit; by default Redis being down never blocks a sign-in. */
 export async function rateLimit(
   redis: AuthRedis,
-  { key, limit, windowSeconds, enabled, log }: { key: string; limit: number; windowSeconds: number; enabled: boolean; log: WarnLog },
+  { key, limit, windowSeconds, enabled, log, failClosed = false }: RateLimitOpts,
 ): Promise<void> {
   if (!enabled) return
   let count: number
@@ -31,7 +41,11 @@ export async function rateLimit(
     }
   } catch (err) {
     // The key holds emails and addresses; only its kind goes to the log
-    log.warn({ err, limit: key.split(':')[0] }, 'Rate limit skipped: Redis unavailable')
+    log.warn(
+      { err, limit: key.split(':')[0] },
+      failClosed ? 'Rate limit failed closed: Redis unavailable' : 'Rate limit skipped: Redis unavailable',
+    )
+    if (failClosed) throw err
     return
   }
   if (count > limit) throw new AuthError('RATE_LIMITED', { retryAfter })
