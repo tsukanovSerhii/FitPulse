@@ -1,5 +1,5 @@
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
-import { logout, updateAccount } from '@/features/auth'
+import { clearsDataOnSignOut, logout, updateAccount } from '@/features/auth'
 import { BackupSection } from '@/features/backup'
 import {
 	ACTIVITY_LEVEL_LABELS,
@@ -15,6 +15,7 @@ import {
 } from '@/features/profile'
 import { PLAN_NAMES } from '@/features/subscription'
 import { SyncStatus } from '@/features/sync'
+import { runSync } from '@/features/sync/model'
 import { ThemeToggle } from '@/features/theme'
 import { TimerSettingsPanel } from '@/features/workoutSession'
 import { formatDate, formatNumber } from '@/shared/lib/formatters'
@@ -37,6 +38,9 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { PAGE_META } from '../meta'
 
+// How long signing out waits for the last sync before it warns instead
+const SIGN_OUT_SYNC_MS = 10_000
+
 export function ProfilePage() {
 	const dispatch = useAppDispatch()
 	const navigate = useNavigate()
@@ -57,10 +61,32 @@ export function ProfilePage() {
 	}
 
 	const handleLogout = async () => {
-		const ok = await confirmAction({
-			title: 'Вийти з акаунта?',
-			confirmLabel: 'Вийти'
-		})
+		// Without "remember me" signing out deletes the account's data here: send it first
+		let unsynced = false
+		if (clearsDataOnSignOut()) {
+			// A hanging network must not keep someone from signing out of a borrowed phone
+			const timeout = new Promise<'timeout'>(resolve =>
+				setTimeout(() => resolve('timeout'), SIGN_OUT_SYNC_MS)
+			)
+			const outcome = await Promise.race([
+				dispatch(runSync())
+					.unwrap()
+					.catch(() => null),
+				timeout
+			])
+			unsynced = outcome === 'timeout' || outcome?.status !== 'synced'
+		}
+		const ok = await confirmAction(
+			unsynced
+				? {
+						title: 'Вийти без збереження?',
+						description:
+							"Частина змін ще не на сервері, а цей пристрій не запам'ятовує вхід: після виходу вони зникнуть. Залишіться в акаунті й спробуйте вийти, коли синхронізація пройде.",
+						confirmLabel: 'Вийти',
+						destructive: true
+					}
+				: { title: 'Вийти з акаунта?', confirmLabel: 'Вийти' }
+		)
 		if (!ok) return
 		dispatch(logout())
 		navigate('/welcome')

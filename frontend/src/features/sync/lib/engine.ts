@@ -1,6 +1,6 @@
 import type { SyncChange, SyncKind } from '@fitpulse/contracts'
-import { STORAGE_KEYS } from '@/shared/storage/localStorage'
-import { hasUserData, loadUserData, removeUserData, saveUserData, type UserKey } from '@/shared/storage/userStorage'
+import { saveAllOrNothing, STORAGE_KEYS } from '@/shared/storage/localStorage'
+import { currentUserId, hasUserData, loadUserData, userStorageKey, type UserKey } from '@/shared/storage/userStorage'
 
 // Per-user storage keys that hold a list of records with ids
 const RECORD_KEYS = {
@@ -122,17 +122,23 @@ export function rememberHashes(hashes: Hashes, changes: Pick<SyncChange, 'kind' 
 
 const byDateDesc = (a: { date?: string }, b: { date?: string }) => (b.date ?? '').localeCompare(a.date ?? '')
 
-/** Writes changes from the server into storage; returns the kinds that changed. */
-export function applyChanges(changes: SyncChange[]): Set<SyncKind> {
+/**
+ * Writes changes from the server into storage, together with `alongside` (the sync state), all or
+ * nothing; returns the kinds that changed. A failed write throws StorageWriteError and leaves storage
+ * as it was. Half of it applied would be sent back later as this device's newer edit, and records
+ * remembered as saved but missing would be taken for deletions and deleted on every device.
+ */
+export function applyChanges(changes: SyncChange[], alongside: [key: string, value: unknown][] = [], userId = currentUserId()): Set<SyncKind> {
   const touched = new Set<SyncKind>()
+  if (!userId) return touched
+  const writes = new Map<UserKey, unknown>()
   const lists = new Map<RecordKind, Map<string, unknown>>()
 
   for (const change of changes) {
     touched.add(change.kind)
     if (change.kind === 'setting') {
       if (!SETTING_KEYS.includes(change.id as UserKey)) continue
-      if (change.data === null) removeUserData(change.id as UserKey)
-      else saveUserData(change.id as UserKey, change.data)
+      writes.set(change.id as UserKey, change.data === null ? undefined : change.data)
       continue
     }
     const kind = change.kind as RecordKind
@@ -148,9 +154,11 @@ export function applyChanges(changes: SyncChange[]): Set<SyncKind> {
   for (const [kind, list] of lists) {
     const items = [...list.values()] as { date?: string }[]
     // The journal and the body log are read newest first
-    saveUserData(RECORD_KEYS[kind], kind === 'workout' || kind === 'body' ? items.sort(byDateDesc) : items)
+    writes.set(RECORD_KEYS[kind], kind === 'workout' || kind === 'body' ? items.sort(byDateDesc) : items)
   }
   // Records are derived from the journal and recalculated on the next load
-  if (touched.has('workout')) removeUserData(STORAGE_KEYS.PERSONAL_RECORDS)
+  if (touched.has('workout')) writes.set(STORAGE_KEYS.PERSONAL_RECORDS, undefined)
+
+  saveAllOrNothing([...[...writes].map(([key, value]): [string, unknown] => [userStorageKey(key, userId), value]), ...alongside])
   return touched
 }

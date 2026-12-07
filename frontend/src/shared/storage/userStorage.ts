@@ -47,6 +47,9 @@ function scoped(key: UserKey): string | null {
   return `${key}:${userId}`
 }
 
+/** The storage key that holds `key` for this account. */
+export const userStorageKey = (key: UserKey, userId: string) => `${key}:${userId}`
+
 export function loadUserData<T>(key: UserKey, fallback: T): T {
   const k = scoped(key)
   return k ? loadFromStorage(k, fallback) : fallback
